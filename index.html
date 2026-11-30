@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HMSI Pinball - Universitas Tanjungpura</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img
+        src="assets/logo-hmsi.png"
+        alt="Logo HMSI Universitas Tanjungpura"
+        class="brand-logo"
+        width="40"
+        height="40"
+        fetchpriority="high"
+      >
+      <div class="brand-text">
+        <h1>HMSI Pinball</h1>
+        <p class="brand-subtitle">Himpunan Mahasiswa Sistem Informasi, Universitas Tanjungpura</p>
+      </div>
+    </div>
+
+    <nav class="topbar-actions" aria-label="Kontrol permainan">
+      <button type="button" id="btn-pause" class="btn btn-secondary btn-icon" disabled aria-label="Jeda permainan (P)">
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+          <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+        </svg>
+        <span class="btn-label">Jeda</span>
+      </button>
+
+      <button type="button" id="btn-mute" class="btn btn-secondary btn-icon" aria-pressed="false" aria-label="Matikan atau nyalakan suara (M)">
+        <svg id="icon-sound-on" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+        <span id="mute-label" class="btn-label">Suara</span>
+      </button>
+
+      <button type="button" id="btn-drawer-toggle" class="btn btn-secondary btn-icon mobile-only" aria-expanded="false" aria-controls="leaderboard-panel">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+          <path d="M4 22h16"></path>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+        </svg>
+        <span>Peringkat</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="arcade-layout">
+    <section class="cabinet-column" aria-label="Arena permainan pinball">
+      <div class="hud-bar" role="region" aria-label="Status skor permainan">
+        <div class="hud-cell hud-cell-score">
+          <span class="hud-label">Skor</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Pengali</span>
+          <span id="hud-multiplier" class="hud-value hud-accent">x1</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Sisa Bola</span>
+          <div id="hud-balls" class="ball-pips" aria-label="3 bola tersisa">
+            <span class="ball-pip is-active" aria-hidden="true"></span>
+            <span class="ball-pip is-active" aria-hidden="true"></span>
+            <span class="ball-pip is-active" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Rekor</span>
+          <span id="hud-highscore" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="playfield-frame">
+        <canvas
+          id="pinball-canvas"
+          width="480"
+          height="800"
+          aria-label="Papan permainan HMSI Pinball"
+        ></canvas>
+
+        <div id="overlay-loading" class="playfield-overlay" role="status">
+          <div class="overlay-card">
+            <h2>Menyiapkan Meja...</h2>
+            <p>Memuat modul fisika dan papan permainan HMSI.</p>
+          </div>
+        </div>
+
+        <div id="overlay-error" class="playfield-overlay hidden" role="alert">
+          <div class="overlay-card">
+            <h2>Gagal Memuat Fisika</h2>
+            <p>Library Matter.js gagal dimuat. Periksa koneksi internet Anda lalu muat ulang halaman.</p>
+            <button type="button" id="btn-reload" class="btn btn-primary">Muat Ulang</button>
+          </div>
+        </div>
+
+        <div id="overlay-menu" class="playfield-overlay hidden">
+          <div class="overlay-card">
+            <h2>Siap Meluncur</h2>
+            <p>Tahan <strong>Spasi</strong> atau <strong>Lontar</strong> untuk mengisi pegas, lalu arahkan bola dengan kedua flipper.</p>
+            <button type="button" id="btn-start" class="btn btn-primary btn-lg">Mulai Bermain</button>
+          </div>
+        </div>
+
+        <div id="overlay-paused" class="playfield-overlay hidden">
+          <div class="overlay-card">
+            <h2>Permainan Dijeda</h2>
+            <p>Tekan tombol di bawah atau tombol <strong>P</strong> untuk melanjutkan sesi.</p>
+            <div class="overlay-actions">
+              <button type="button" id="btn-resume" class="btn btn-primary">Lanjutkan</button>
+              <button type="button" id="btn-restart-paused" class="btn btn-secondary">Ulangi Sesi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="live-status" class="sr-only" aria-live="polite"></div>
+
+      <div class="touch-controls" aria-label="Kontrol sentuh pinball">
+        <button type="button" id="btn-left-flipper" class="btn btn-arcade">
+          <span>Flipper Kiri</span>
+          <kbd>A / Kiri</kbd>
+        </button>
+        <button type="button" id="btn-plunger" class="btn btn-primary btn-arcade">
+          <span>Tahan: Lontar</span>
+          <kbd>Spasi</kbd>
+        </button>
+        <button type="button" id="btn-right-flipper" class="btn btn-arcade">
+          <span>Flipper Kanan</span>
+          <kbd>D / Kanan</kbd>
+        </button>
+      </div>
+    </section>
+
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
+    <aside id="leaderboard-panel" class="side-panel" aria-label="Papan peringkat dan panduan kontrol">
+      <div class="panel-card leaderboard-card">
+        <div class="panel-header">
+          <div>
+            <h2>Papan Peringkat</h2>
+            <p class="panel-subtitle">10 skor tertinggi arena</p>
+          </div>
+          <div class="panel-header-actions">
+            <button type="button" id="btn-reset-request" class="btn btn-ghost btn-sm">Reset</button>
+            <button type="button" id="btn-drawer-close" class="btn btn-secondary btn-sm mobile-only" aria-label="Tutup papan peringkat">Tutup</button>
+          </div>
+        </div>
+
+        <div id="reset-confirm-bar" class="confirm-bar hidden" role="region" aria-label="Konfirmasi hapus skor">
+          <span>Hapus semua skor tersimpan?</span>
+          <div class="confirm-actions">
+            <button type="button" id="btn-reset-confirm" class="btn btn-danger btn-sm">Hapus</button>
+            <button type="button" id="btn-reset-cancel" class="btn btn-secondary btn-sm">Batal</button>
+          </div>
+        </div>
+
+        <div id="storage-notice" class="notice-banner hidden" role="status">
+          Penyimpanan lokal browser tidak tersedia. Skor hanya berlaku pada sesi ini.
+        </div>
+
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+
+        <div id="leaderboard-empty" class="empty-state hidden">
+          <p>Belum ada skor tercatat di papan peringkat.</p>
+          <button type="button" id="btn-restore-seed" class="btn btn-secondary btn-sm">Pulihkan Skor Contoh</button>
+        </div>
+      </div>
+
+      <section class="panel-card controls-card" aria-labelledby="controls-heading">
+        <h3 id="controls-heading">Panduan Kontrol</h3>
+        <dl class="controls-grid">
+          <div class="control-row">
+            <dt><kbd>A</kbd> / <kbd>Kiri</kbd></dt>
+            <dd>Flipper kiri</dd>
+          </div>
+          <div class="control-row">
+            <dt><kbd>D</kbd> / <kbd>Kanan</kbd></dt>
+            <dd>Flipper kanan</dd>
+          </div>
+          <div class="control-row">
+            <dt><kbd>Spasi</kbd> / <kbd>Bawah</kbd></dt>
+            <dd>Tahan lalu lepas pelontar</dd>
+          </div>
+          <div class="control-row">
+            <dt><kbd>P</kbd> / <kbd>M</kbd></dt>
+            <dd>Jeda / Matikan suara</dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+  </main>
+
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="gameover-title">Permainan Selesai</h2>
+        <button type="button" id="btn-modal-close" class="btn btn-ghost btn-sm" aria-label="Tutup ringkasan permainan">Tutup</button>
+      </div>
+
+      <div class="score-summary">
+        <span class="summary-label">Skor Akhir</span>
+        <strong id="final-score" class="summary-value">0</strong>
+        <p id="new-record-tag" class="record-tag hidden">Rekor baru di perangkat ini</p>
+      </div>
+
+      <dl class="session-stats">
+        <div class="stat-item">
+          <dt>Pengali Maks</dt>
+          <dd id="stat-max-mult">x1</dd>
+        </div>
+        <div class="stat-item">
+          <dt>Pantulan Bumper</dt>
+          <dd id="stat-bumper-hits">0</dd>
+        </div>
+      </dl>
+
+      <form id="save-score-form" novalidate>
+        <div class="form-group">
+          <label for="player-name">Nama Pemain (maks. 15 karakter)</label>
+          <input
+            id="player-name"
+            name="playerName"
+            type="text"
+            maxlength="15"
+            autocomplete="nickname"
+            placeholder="Nama Anda"
+            required
+          >
+          <p id="name-error" class="form-error hidden" role="alert"></p>
+        </div>
+
+        <p id="save-feedback" class="save-feedback hidden" role="status"></p>
+
+        <div class="modal-actions">
+          <button type="submit" id="btn-save-score" class="btn btn-primary">Simpan Skor</button>
+          <button type="button" id="btn-play-again" class="btn btn-secondary">Main Lagi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
